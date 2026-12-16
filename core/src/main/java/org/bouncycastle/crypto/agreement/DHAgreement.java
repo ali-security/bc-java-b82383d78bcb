@@ -6,11 +6,11 @@ import java.security.SecureRandom;
 import org.bouncycastle.crypto.AsymmetricCipherKeyPair;
 import org.bouncycastle.crypto.CipherParameters;
 import org.bouncycastle.crypto.generators.DHKeyPairGenerator;
+import org.bouncycastle.crypto.params.AsymmetricKeyParameter;
 import org.bouncycastle.crypto.params.DHKeyGenerationParameters;
 import org.bouncycastle.crypto.params.DHParameters;
-import org.bouncycastle.crypto.params.DHPublicKeyParameters;
 import org.bouncycastle.crypto.params.DHPrivateKeyParameters;
-import org.bouncycastle.crypto.params.AsymmetricKeyParameter;
+import org.bouncycastle.crypto.params.DHPublicKeyParameters;
 import org.bouncycastle.crypto.params.ParametersWithRandom;
 
 /**
@@ -107,7 +107,13 @@ public class DHAgreement
         BigInteger peerMessage = validatePublicValue(message, dhParams);
         BigInteger peerY = validatePublicValue(pub.getY(), dhParams);
 
-        return peerMessage.modPow(key.getX(), p).multiply(peerY.modPow(privateValue, p)).mod(p);
+        BigInteger result = peerY.modPow(privateValue, p);
+        if (result.compareTo(ONE) == 0)
+        {
+            throw new IllegalStateException("Shared key can't be 1");
+        }
+
+        return peerMessage.modPow(key.getX(), p).multiply(result).mod(p);
     }
 
     private static BigInteger validatePublicValue(BigInteger y, DHParameters dhParams)
